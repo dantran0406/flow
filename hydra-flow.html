@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLOW — HYDRA AI (Paris 2050)</title>
+  <style>
+    :root {
+      --bg: #04080e;
+      --panel: #09131f;
+      --border: #1c3a57;
+      --cyan: #00e5ff;
+      --blue-saved: #1da1ff;
+      --danger: #ff2a55;
+      --ok: #00ffa3;
+      --text: #d6ecfa;
+      --muted: #6c8ba3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .hud-wrapper.hidden {
+      display: none !important;
+    }
+
+    header {
+      width: 960px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom: none;
+    }
+
+    .street-plaque {
+      background: #071936;
+      border: 2px solid #1b7a4b;
+      border-radius: 5px;
+      padding: 4px 12px;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #mute-btn {
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #09121c;
+    }
+
+    #mute-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .hud {
+      width: 960px;
+      display: grid;
+      grid-template-columns: 1.3fr 1.2fr 1fr 1fr 1.1fr;
+      gap: 10px;
+      padding: 8px 16px;
+      background: #071019;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      font-size: 0.8rem;
+      align-items: center;
+    }
+
+    .portrait-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-right: 1px solid var(--border);
+      padding-right: 10px;
+    }
+
+    #portraitCanvas {
+      background: #050c14;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .hud-box span {
+      display: block;
+      font-size: 0.66rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #132233;
+      margin-top: 4px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--cyan);
+      transition: width 0.1s;
+    }
+
+    #game-container {
+      position: relative;
+      width: 960px;
+      height: 540px;
+      border: 1px solid var(--border);
+      background: #04080d;
+      overflow: hidden;
+    }
+
+    #game-container.frameless {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      background: var(--bg);
+      z-index: 20;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      cursor: crosshair;
+    }
+
+    .terminal-log {
+      width: 960px;
+      padding: 9px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: none;
+      font-size: 0.78rem;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 44px;
+      z-index: 10;
+    }
+
+    .logo-flow {
+      font-size: 4.5rem;
+      font-weight: bold;
+      color: var(--cyan);
+      letter-spacing: 16px;
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.5);
+      margin-bottom: 24px;
+    }
+
+    .fiction-box {
+      max-width: 710px;
+      background: rgba(11, 23, 38, 0.8);
+      border-top: 2px solid var(--cyan);
+      border-bottom: 2px solid var(--cyan);
+      padding: 22px 28px;
+      margin-bottom: 30px;
+      line-height: 1.75;
+      font-size: 0.94rem;
+      color: #e4f3fc;
+      text-align: justify;
+    }
+
+    .role-card {
+      max-width: 740px;
+      background: transparent;
+      border: none;
+      padding: 10px 16px;
+      text-align: left;
+      margin-bottom: 22px;
+    }
+
+    .role-card p {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .levels-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .level-pill {
+      background: rgba(9, 19, 31, 0.9);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #c7e2f5;
+    }
+
+    .level-pill strong {
+      display: block;
+      color: var(--cyan);
+      margin-bottom: 4px;
+      font-size: 0.82rem;
+    }
+
+    .role-card ul {
+      padding-left: 18px;
+      font-size: 0.84rem;
+      line-height: 1.7;
+      color: #c7e2f5;
+    }
+
+    .map-panel {
+      width: 100%;
+      max-width: 920px;
+      background: transparent;
+      border: none;
+      padding: 6px 0;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    #networkMapCanvas {
+      width: 100%;
+      height: 410px;
+      display: block;
+      background: #eef2f5;
+      border: none;
+    }
+
+    .map-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #b7c8d6;
+    }
+
+    .map-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #victory-screen {
+      background: radial-gradient(circle at 50% 40%, #0d2b45 0%, #04080e 72%);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 6px 18px;
+      border: 1px solid var(--ok);
+      color: var(--ok);
+      font-size: 0.82rem;
+      letter-spacing: 3px;
+      margin-bottom: 16px;
+    }
+
+    #heroCanvas {
+      margin: 8px 0 18px;
+      display: block;
+    }
+
+    .victory-text {
+      max-width: 640px;
+      line-height: 1.75;
+      font-size: 1rem;
+      color: #e4f3fc;
+      margin-bottom: 28px;
+    }
+
+    .overlay h2 {
+      color: var(--cyan);
+      font-size: 1.45rem;
+      margin-bottom: 14px;
+      letter-spacing: 3px;
+    }
+
+    button {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 10px 28px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: var(--cyan);
+      color: #04080e;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.45);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="hud-wrapper" class="hud-wrapper hidden">
+    <header>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div id="street-plaque" class="street-plaque">PLACE DES VOSGES • SIPHON</div>
+        <span id="sector-badge" style="color: var(--ok); font-size: 0.8rem;">NIVEAU 1</span>
+      </div>
+      <div class="header-right">
+        <span id="rescue-counter" style="font-size:0.78rem; color:var(--cyan);">POINTS D'EAU SAUVÉS : 0/3</span>
+        <button id="mute-btn">SON : ON</button>
+      </div>
+    </header>
+
+    <div class="hud">
+      <div class="portrait-box">
+        <canvas id="portraitCanvas" width="44" height="44"></canvas>
+        <div class="hud-box">
+          <span>Agent</span>
+          <strong style="color: var(--cyan);">LE SOURCIER</strong>
+        </div>
+      </div>
+      <div class="hud-box">
+        <span>Réservoir Dorsal</span>
+        <strong id="volume-text">70 %</strong>
+        <div class="bar-bg"><div id="volume-bar" class="bar-fill" style="width: 70%;"></div></div>
+      </div>
+      <div class="hud-box">
+        <span>Valves / Cibles</span>
+        <strong id="valves-text">0 / 2</strong>
+      </div>
+      <div class="hud-box">
+        <span>Alerte HYDRA AI</span>
+        <strong id="alert-text" style="color: var(--ok);">CALME</strong>
+      </div>
+      <div class="hud-box">
+        <span>Jet Furtif (Souris)</span>
+        <strong id="stream-text">PRÊT</strong>
+      </div>
+    </div>
+  </div>
+
+  <div id="game-container" class="frameless">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- ÉCRAN 1 : TITRE FLOW + HISTOIRE FUSIONNÉE -->
+    <div id="fiction-screen" class="overlay">
+      <div class="logo-flow">FLOW</div>
+      <div class="fiction-box">
+        En <strong>2050</strong>, Paris est devenue un immense ordinateur hydraulique piloté par <strong>HYDRA AI</strong>, une intelligence artificielle suprême. Conçue à l'origine pour analyser les précipitations, surveiller le niveau de la Seine et anticiper les inondations, elle a fait de l'eau son principal langage et sa source d'information. Mais à mesure qu'elle évolue, HYDRA ne se contente plus de prédire l'avenir : elle bascule dans l'emprise et le contrôle, détournant les capteurs, asséchant les réserves et confisquant l'eau de la ville pour soumettre la population. Incarnez le <strong>Sourcier</strong> : votre mission est de sauver l'eau souterraine, briser le verrou d'HYDRA et rallumer les points d'eau de Paris en bleu.
+      </div>
+      <button id="to-role-btn">CONTINUER</button>
+    </div>
+
+    <!-- ÉCRAN 2 : RÔLE DU SOURCIER & RÉSUMÉ DES 3 NIVEAUX -->
+    <div id="role-screen" class="overlay hidden">
+      <h2>LE SOURCIER</h2>
+      <div class="role-card">
+        <p>
+          Le <strong>Sourcier</strong> protège l'eau contre HYDRA AI : il recharge son réservoir, alimente les valves à distance et libère chaque secteur de Paris.
+        </p>
+        <div class="levels-summary">
+          <div class="level-pill">
+            <strong>Niveau 1 — Vosges</strong>
+            Découverte : 2 valves derrière des grilles et zones serveur.
+          </div>
+          <div class="level-pill">
+            <strong>Niveau 2 — République</strong>
+            Furtivité : 2 valves + 1 Contrôleur à capturer au jet d'eau.
+          </div>
+          <div class="level-pill">
+            <strong>Niveau 3 — Châtelet</strong>
+            Assaut final : 3 valves, grilles serrées, serveurs et patrouille HYDRA.
+          </div>
+        </div>
+        <ul>
+          <li><strong>Flèches / ZQSD</strong> : Déplacer le Sourcier.</li>
+          <li><strong>Clic gauche + Glisser</strong> : Tirer un jet d'eau (au moins 15 %) sur les valves ou le Contrôleur.</li>
+          <li><strong>Gouttes</strong> : Recharger le réservoir dorsal et éviter l'assèchement.</li>
+        </ul>
+      </div>
+      <button id="to-map-btn">CONTINUER</button>
+    </div>
+
+    <!-- ÉCRAN 3 : PLAN DES POINTS D'EAU DE PARIS -->
+    <div id="map-screen" class="overlay hidden">
+      <h2>PLAN DES POINTS D'EAU DE PARIS</h2>
+      <div class="map-panel">
+        <canvas id="networkMapCanvas" width="920" height="410"></canvas>
+        <div class="map-legend">
+          <span><strong style="color:#6c7b8a;">●</strong> En attente (Gris)</span>
+          <span><strong style="color:#0099ff;">●</strong> Point d'eau sauvé (Bleu)</span>
+        </div>
+      </div>
+      <div class="map-actions">
+        <button id="map-continue-btn" class="hidden" style="border-color:var(--ok); color:var(--ok);">CONTINUER</button>
+        <button id="map-retry-btn" class="hidden" style="border-color:var(--danger); color:var(--danger);">REJOUER LE NIVEAU</button>
+        <button id="start-btn">LANCER L'AVENTURE</button>
+      </div>
+    </div>
+
+    <!-- ÉCRAN DE FIN DE NIVEAU / DÉFAITE -->
+    <div id="end-screen" class="overlay hidden">
+      <h2 id="end-title">SECTEUR SAUVÉ</h2>
+      <p id="end-desc" style="max-width:650px; line-height:1.65; margin-bottom:22px; font-size:0.92rem;"></p>
+      <div style="display:flex; gap:14px;">
+        <button id="open-map-btn" style="border-color:var(--blue-saved); color:var(--blue-saved);">VOIR LE PLAN</button>
+        <button id="next-btn">CONTINUER</button>
+      </div>
+    </div>
+
+    <!-- ÉCRAN VICTOIRE FINALE : LE SOURCIER HÉROS -->
+    <div id="victory-screen" class="overlay hidden">
+      <div class="hero-badge">MISSION ACCOMPLIE • 3 SECTEURS LIBÉRÉS</div>
+      <h2 style="font-size:2rem; color:#00ffa3; letter-spacing:4px;">FÉLICITATIONS, HÉROS !</h2>
+      <canvas id="heroCanvas" width="220" height="190"></canvas>
+      <p class="victory-text">
+        Grâce au courage du <strong>Sourcier</strong>, les 3 secteurs de Paris sont désormais passés en bleu et l'emprise d'<strong>HYDRA AI</strong> est brisée. L'eau coule de nouveau librement pour toute la ville.
+      </p>
+      <button id="victory-replay-btn" style="border-color:var(--ok); color:var(--ok);">REJOUER</button>
+    </div>
+  </div>
+
+  <div id="terminal-log" class="terminal-log hidden">
+    <span id="hydra-msg">[HYDRA_AI]: Surveillance active dans les galeries souterraines.</span>
+    <span>ROBINET → ÉGOUTS → SEINE → FONTAINES</span>
+  </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const portraitCanvas = document.getElementById('portraitCanvas');
+const pCtx = portraitCanvas.getContext('2d');
+const mapCanvas = document.getElementById('networkMapCanvas');
+const mCtx = mapCanvas.getContext('2d');
+const heroCanvas = document.getElementById('heroCanvas');
+const hCtx = heroCanvas.getContext('2d');
+
+const gameContainer = document.getElementById('game-container');
+const hudWrapper = document.getElementById('hud-wrapper');
+const terminalLog = document.getElementById('terminal-log');
+const streetPlaque = document.getElementById('street-plaque');
+const sectorBadge = document.getElementById('sector-badge');
+const rescueCounter = document.getElementById('rescue-counter');
+const volumeText = document.getElementById('volume-text');
+const volumeBar = document.getElementById('volume-bar');
+const valvesText = document.getElementById('valves-text');
+const alertText = document.getElementById('alert-text');
+const streamText = document.getElementById('stream-text');
+const hydraMsg = document.getElementById('hydra-msg');
+const muteBtn = document.getElementById('mute-btn');
+
+const fictionScreen = document.getElementById('fiction-screen');
+const roleScreen = document.getElementById('role-screen');
+const mapScreen = document.getElementById('map-screen');
+const endScreen = document.getElementById('end-screen');
+const victoryScreen = document.getElementById('victory-screen');
+const endTitle = document.getElementById('end-title');
+const endDesc = document.getElementById('end-desc');
+const toRoleBtn = document.getElementById('to-role-btn');
+const toMapBtn = document.getElementById('to-map-btn');
+const mapContinueBtn = document.getElementById('map-continue-btn');
+const mapRetryBtn = document.getElementById('map-retry-btn');
+const startBtn = document.getElementById('start-btn');
+const nextBtn = document.getElementById('next-btn');
+const openMapBtn = document.getElementById('open-map-btn');
+const victoryReplayBtn = document.getElementById('victory-replay-btn');
+
+// ==========================================
+// AUDIO WEB AUDIO API
+// ==========================================
+let audioCtx = null;
+let isMuted = false;
+let streamNodes = null;
+let lastAlarmTime = 0;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+muteBtn.addEventListener('click', () => {
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? "SON : OFF" : "SON : ON";
+  if (isMuted) stopStreamSound();
+});
+
+function playDropSound() {
+  if (isMuted || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  const f = 440 + Math.random() * 140;
+  osc.frequency.setValueAtTime(f, now);
+  osc.frequency.exponentialRampToValueAtTime(f * 2.4, now + 0.14);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.17);
+}
+
+function startStreamSound() {
+  if (isMuted || !audioCtx || streamNodes) return;
+  const bufferSize = audioCtx.sampleRate * 2;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+  const whiteNoise = audioCtx.createBufferSource();
+  whiteNoise.buffer = noiseBuffer;
+  whiteNoise.loop = true;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass'; filter.frequency.value = 650; filter.Q.value = 2.8;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.14, audioCtx.currentTime + 0.08);
+  whiteNoise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  whiteNoise.start();
+  streamNodes = { whiteNoise, filter, gain };
+}
+
+function modulateStreamSound(speedFactor) {
+  if (!streamNodes || !audioCtx) return;
+  streamNodes.filter.frequency.setTargetAtTime(Math.min(1400, Math.max(400, 500 + speedFactor * 25)), audioCtx.currentTime, 0.05);
+}
+
+function stopStreamSound() {
+  if (!streamNodes) return;
+  try { streamNodes.whiteNoise.stop(); streamNodes.whiteNoise.disconnect(); } catch (e) {}
+  streamNodes = null;
+}
+
+function triggerHeatAlarm() {
+  if (isMuted || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  if (now - lastAlarmTime < 0.42) return;
+  lastAlarmTime = now;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(520, now);
+  osc.frequency.setValueAtTime(340, now + 0.14);
+  gain.gain.setValueAtTime(0.11, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.29);
+}
+
+function playValveSound() {
+  if (isMuted || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  [523.25, 783.99].forEach((freq, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+    gain.gain.setValueAtTime(0.15, now + idx * 0.09);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now + idx * 0.09); osc.stop(now + idx * 0.09 + 0.26);
+  });
+}
+
+function playVictoryFanfare() {
+  if (isMuted || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+    gain.gain.setValueAtTime(0.18, now + idx * 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.45);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now + idx * 0.12); osc.stop(now + idx * 0.12 + 0.46);
+  });
+}
+
+function playWaveTransitionSound() {
+  if (isMuted || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const bufferSize = audioCtx.sampleRate * 1.5;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+  const whiteNoise = audioCtx.createBufferSource();
+  whiteNoise.buffer = noiseBuffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(180, now);
+  filter.frequency.exponentialRampToValueAtTime(950, now + 0.7);
+  filter.frequency.exponentialRampToValueAtTime(220, now + 1.45);
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.2, now + 0.45);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+  whiteNoise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  whiteNoise.start(now); whiteNoise.stop(now + 1.55);
+}
+
+// ==========================================
+// PERSONNAGE SOURCIER
+// ==========================================
+function drawSourcier(targetCtx, x, y, scale, facingRight, walkCycle, waterLevel, isOverheating, timeSec) {
+  targetCtx.save();
+  targetCtx.translate(x, y);
+  targetCtx.scale(facingRight ? scale : -scale, scale);
+
+  const suitMain = isOverheating ? "#ff3b5c" : "#1d5b79";
+  const suitShadow = isOverheating ? "#9e142d" : "#0f3447";
+  const visorColor = isOverheating ? "#ffe600" : "#5ce1e6";
+  const legOffset = Math.sin(walkCycle) * 4.5;
+
+  targetCtx.fillStyle = "#07131f";
+  targetCtx.strokeStyle = "#5ce1e6";
+  targetCtx.lineWidth = 2;
+  roundRect(targetCtx, -23, -13, 12, 25, 5);
+  targetCtx.fill(); targetCtx.stroke();
+
+  const fillRatio = Math.max(0, Math.min(1, waterLevel / 100));
+  const waterHeight = 21 * fillRatio;
+  if (waterHeight > 0.5) {
+    targetCtx.fillStyle = isOverheating ? "#ff6b6b" : "#00e5ff";
+    roundRect(targetCtx, -21, 10 - waterHeight, 8, waterHeight, 3);
+    targetCtx.fill();
+  }
+
+  targetCtx.fillStyle = suitShadow;
+  roundRect(targetCtx, -10 - legOffset, 12, 8, 12, 4);
+  targetCtx.fill();
+
+  targetCtx.fillStyle = suitMain;
+  targetCtx.strokeStyle = "#040a12";
+  targetCtx.lineWidth = 2.2;
+  roundRect(targetCtx, -13, -20, 26, 36, 13);
+  targetCtx.fill(); targetCtx.stroke();
+
+  targetCtx.fillStyle = suitShadow;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 4, 12, 0, Math.PI, false);
+  targetCtx.fill();
+
+  targetCtx.fillStyle = suitMain;
+  roundRect(targetCtx, 2 + legOffset, 12, 8, 12, 4);
+  targetCtx.fill(); targetCtx.stroke();
+
+  targetCtx.fillStyle = visorColor;
+  targetCtx.strokeStyle = "#040a12";
+  targetCtx.lineWidth = 2;
+  roundRect(targetCtx, -2, -13, 17, 11, 5.5);
+  targetCtx.fill(); targetCtx.stroke();
+
+  const scanShift = Math.sin(timeSec * 4) * 2;
+  targetCtx.fillStyle = "rgba(255, 255, 255, 0.9)";
+  roundRect(targetCtx, 2 + scanShift, -11, 8, 3.2, 2);
+  targetCtx.fill();
+
+  targetCtx.restore();
+}
+
+function drawHeroPortrait(timeSec) {
+  const w = heroCanvas.width;
+  const h = heroCanvas.height;
+  hCtx.clearRect(0, 0, w, h);
+
+  const cx = w / 2;
+  const cy = h / 2 + 8;
+
+  const pulse = 58 + Math.sin(timeSec * 3) * 6;
+  const grad = hCtx.createRadialGradient(cx, cy, 12, cx, cy, pulse + 18);
+  grad.addColorStop(0, "rgba(0, 229, 255, 0.45)");
+  grad.addColorStop(0.6, "rgba(0, 255, 163, 0.16)");
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  hCtx.fillStyle = grad;
+  hCtx.beginPath();
+  hCtx.arc(cx, cy, pulse + 18, 0, Math.PI * 2);
+  hCtx.fill();
+
+  hCtx.strokeStyle = "rgba(0, 229, 255, 0.65)";
+  hCtx.lineWidth = 2;
+  hCtx.beginPath();
+  hCtx.arc(cx, cy, pulse, 0, Math.PI * 2);
+  hCtx.stroke();
+
+  for (let i = 0; i < 6; i++) {
+    const angle = timeSec * 1.1 + (i * Math.PI * 2) / 6;
+    const px = cx + Math.cos(angle) * (pulse + 6);
+    const py = cy + Math.sin(angle) * (pulse + 6);
+    hCtx.fillStyle = i % 2 === 0 ? "#00e5ff" : "#00ffa3";
+    hCtx.beginPath();
+    hCtx.arc(px, py, 3.2, 0, Math.PI * 2);
+    hCtx.fill();
+  }
+
+  const bob = Math.sin(timeSec * 3.5) * 4;
+  drawSourcier(hCtx, cx, cy + bob, 2.35, true, timeSec * 2, 100, false, timeSec);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  if (w < 2 * r) r = w / 2;
+  if (h < 2 * r) r = h / 2;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// ==========================================
+// ÉTAT DU JEU & 3 NIVEAUX
+// ==========================================
+let currentLevel = 0;
+let savedLevels = [false, false, false];
+let lastOutcome = "none";
+let hasStartedOnce = false;
+let isPlaying = false;
+let keys = {};
+let isDrawing = false;
+let waterTrail = [];
+let particles = [];
+let globalTime = 0;
+let redAlertTimer = 0;
+
+let transitionState = {
+  active: false,
+  progress: 0,
+  label: "",
+  sublabel: "",
+  onMidpoint: null,
+  onComplete: null,
+  switched: false
+};
+
+const player = {
+  x: 85,
+  y: 270,
+  volume: 70,
+  speed: 3.4,
+  facingRight: true,
+  walkCycle: 0,
+  isOverheating: false
+};
+
+let controller = null;
+
+const VALVE_NAME_POOL = [
+  "FONTAINE CHÂTELET",
+  "BRUMISATEUR RIVE",
+  "BORNE SEINE",
+  "VALVE SIPHON",
+  "VANNE CANAL",
+  "FONTAINE NORD",
+  "BORNE EST",
+  "VALVE COLLECTEUR",
+  "PUITS VOSGES",
+  "AQUEDUC CENTRAL"
+];
+
+function pickRandomValveNames(count) {
+  const pool = [...VALVE_NAME_POOL];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+const levels = [
+  {
+    theme: "adolph_mille",
+    plaque: "PLACE DES VOSGES • SIPHON",
+    badge: "NIVEAU 1",
+    actionInfo: "SAUVETAGE : Alimentez les valves par jet d'eau pour libérer le point d'eau Vosges.",
+    transitionTitle: "PLACE DES VOSGES — GALERIE ADOLPHE MILLE",
+    transitionSub: "Descente dans les canalisations du Musée des Égouts",
+    start: { x: 80, y: 270 },
+    exit: { x: 890, y: 270, r: 42, open: false },
+    hasController: false,
+    walls: [
+      { x: 240, y: 0, w: 26, h: 195 },
+      { x: 240, y: 345, w: 26, h: 195 },
+      { x: 520, y: 120, w: 26, h: 300 },
+      { x: 740, y: 0, w: 26, h: 210 },
+      { x: 740, y: 330, w: 26, h: 210 }
+    ],
+    grates: [
+      { x: 520, y: 0, w: 26, h: 120 },
+      { x: 520, y: 420, w: 26, h: 120 }
+    ],
+    drops: [
+      { x: 165, y: 125, r: 10, collected: false },
+      { x: 165, y: 415, r: 10, collected: false },
+      { x: 380, y: 85, r: 11, collected: false },
+      { x: 380, y: 455, r: 11, collected: false },
+      { x: 635, y: 270, r: 11, collected: false },
+      { x: 820, y: 125, r: 10, collected: false },
+      { x: 820, y: 415, r: 10, collected: false }
+    ],
+    valves: [
+      { x: 615, y: 65, r: 19, active: false, label: "V-01" },
+      { x: 615, y: 475, r: 19, active: false, label: "V-02" }
+    ],
+    heatZones: [
+      { x: 325, y: 225, w: 120, h: 90 },
+      { x: 585, y: 165, w: 110, h: 52 }
+    ]
+  },
+
+  {
+    theme: "seine_aval_tunnel",
+    plaque: "PLACE DE LA RÉPUBLIQUE • TUNNEL",
+    badge: "NIVEAU 2",
+    actionInfo: "FURTIVITÉ : Passez le Contrôleur et capturez-le avec votre jet d'eau !",
+    transitionTitle: "PLACE DE LA RÉPUBLIQUE — COLLECTEUR",
+    transitionSub: "Réseau de tuyaux — Un Contrôleur HYDRA monte la garde",
+    start: { x: 75, y: 270 },
+    exit: { x: 895, y: 270, r: 42, open: false },
+    hasController: true,
+    controllerInit: {
+      x: 540,
+      y: 120,
+      minY: 85,
+      maxY: 455,
+      vy: 1.85,
+      facingLeft: true,
+      caught: false
+    },
+    walls: [
+      { x: 200, y: 0, w: 26, h: 185 },
+      { x: 200, y: 355, w: 26, h: 185 },
+      { x: 380, y: 115, w: 24, h: 110 },
+      { x: 380, y: 315, w: 24, h: 110 },
+      { x: 710, y: 0, w: 26, h: 205 },
+      { x: 710, y: 335, w: 26, h: 205 }
+    ],
+    grates: [
+      { x: 710, y: 205, w: 26, h: 130 }
+    ],
+    drops: [
+      { x: 130, y: 120, r: 10, collected: false },
+      { x: 130, y: 420, r: 10, collected: false },
+      { x: 300, y: 90, r: 10, collected: false },
+      { x: 300, y: 450, r: 10, collected: false },
+      { x: 470, y: 270, r: 11, collected: false },
+      { x: 630, y: 110, r: 10, collected: false },
+      { x: 630, y: 430, r: 10, collected: false },
+      { x: 810, y: 270, r: 11, collected: false }
+    ],
+    valves: [
+      { x: 805, y: 115, r: 19, active: false, label: "VALVE NORD" },
+      { x: 805, y: 425, r: 19, active: false, label: "VALVE SEINE" }
+    ],
+    heatZones: [
+      { x: 255, y: 235, w: 105, h: 70 }
+    ]
+  },
+
+  {
+    theme: "seine_quai",
+    plaque: "PLACE DU CHÂTELET • FONTAINES",
+    badge: "NIVEAU 3",
+    actionInfo: "ASSAUT FINAL : Capturez le Contrôleur et activez les 3 valves malgré les grilles !",
+    transitionTitle: "PLACE DU CHÂTELET — FONTAINES & SEINE",
+    transitionSub: "Défense renforcée d'HYDRA — Patrouille et serveurs actifs",
+    start: { x: 75, y: 465 },
+    exit: { x: 898, y: 92, r: 42, open: false },
+    hasController: true,
+    controllerInit: {
+      x: 565,
+      y: 120,
+      minY: 75,
+      maxY: 465,
+      vy: 2.35,
+      facingLeft: true,
+      caught: false
+    },
+    walls: [
+      { x: 210, y: 145, w: 26, h: 395 },
+      { x: 445, y: 0, w: 26, h: 195 },
+      { x: 445, y: 345, w: 26, h: 195 },
+      { x: 685, y: 145, w: 26, h: 395 }
+    ],
+    grates: [
+      { x: 445, y: 195, w: 26, h: 150 },
+      { x: 685, y: 0, w: 26, h: 145 }
+    ],
+    drops: [
+      { x: 115, y: 270, r: 10, collected: false },
+      { x: 140, y: 80, r: 10, collected: false },
+      { x: 330, y: 80, r: 10, collected: false },
+      { x: 330, y: 465, r: 11, collected: false },
+      { x: 565, y: 270, r: 11, collected: false },
+      { x: 795, y: 270, r: 11, collected: false }
+    ],
+    valves: [
+      { x: 560, y: 455, r: 19, active: false, label: "FONTAINE CHÂTELET" },
+      { x: 790, y: 75, r: 19, active: false, label: "BRUMISATEUR RIVE" },
+      { x: 865, y: 390, r: 19, active: false, label: "BORNE SEINE" }
+    ],
+    heatZones: [
+      { x: 275, y: 225, w: 120, h: 90 },
+      { x: 510, y: 335, w: 115, h: 68 },
+      { x: 745, y: 170, w: 115, h: 72 }
+    ]
+  }
+];
+
+let levelData = null;
+
+// ==========================================
+// PLAN DE PARIS
+// ==========================================
+function drawParisPointsPlan() {
+  const w = mapCanvas.width;
+  const h = mapCanvas.height;
+  mCtx.clearRect(0, 0, w, h);
+
+  mCtx.fillStyle = "#f2f5f8";
+  mCtx.fillRect(0, 0, w, h);
+
+  mCtx.strokeStyle = "#5c6b7a";
+  mCtx.lineWidth = 2.4;
+  mCtx.beginPath();
+  mCtx.moveTo(285, 22);
+  mCtx.lineTo(620, 24);
+  mCtx.lineTo(855, 108);
+  mCtx.lineTo(895, 248);
+  mCtx.lineTo(760, 376);
+  mCtx.lineTo(340, 390);
+  mCtx.lineTo(92, 282);
+  mCtx.lineTo(62, 146);
+  mCtx.closePath();
+  mCtx.stroke();
+
+  mCtx.strokeStyle = "#7c8b99";
+  mCtx.lineWidth = 1.2;
+  mCtx.setLineDash([3, 3]);
+  const sectorLines = [
+    [[355, 24], [412, 198]],
+    [[575, 25], [520, 192]],
+    [[810, 96], [545, 192]],
+    [[880, 222], [585, 222]],
+    [[78, 162], [355, 192]],
+    [[112, 276], [378, 236]],
+    [[340, 386], [472, 236]],
+    [[595, 378], [552, 236]]
+  ];
+  sectorLines.forEach(([a, b]) => {
+    mCtx.beginPath(); mCtx.moveTo(a[0], a[1]); mCtx.lineTo(b[0], b[1]); mCtx.stroke();
+  });
+  mCtx.setLineDash([]);
+
+  const parisWaterPoints = [
+    { x: 590, y: 194, lvl: 0, name: "Vosges" },
+    { x: 655, y: 164, lvl: 0, name: "Bastille" },
+    { x: 718, y: 214, lvl: 0, name: "Nation" },
+    { x: 632, y: 288, lvl: 0, name: "Quai Henri-IV" },
+    { x: 585, y: 126, lvl: 0, name: "Arts-et-Métiers" },
+    { x: 660, y: 94,  lvl: 0, name: "Père-Lachaise" },
+
+    { x: 472, y: 134, lvl: 1, name: "République" },
+    { x: 448, y: 60,  lvl: 1, name: "Barbès" },
+    { x: 550, y: 58,  lvl: 1, name: "Stalingrad" },
+    { x: 432, y: 104, lvl: 1, name: "Gare du Nord" },
+    { x: 280, y: 56,  lvl: 1, name: "Clichy" },
+    { x: 195, y: 104, lvl: 1, name: "Batignolles" },
+    { x: 355, y: 142, lvl: 1, name: "Pigalle" },
+
+    { x: 474, y: 224, lvl: 2, name: "Châtelet" },
+    { x: 398, y: 186, lvl: 2, name: "Palais-Royal" },
+    { x: 295, y: 198, lvl: 2, name: "Concorde" },
+    { x: 145, y: 148, lvl: 2, name: "Étoile" },
+    { x: 122, y: 222, lvl: 2, name: "Trocadéro" },
+    { x: 315, y: 274, lvl: 2, name: "Invalides" },
+    { x: 452, y: 286, lvl: 2, name: "Odéon" },
+    { x: 225, y: 326, lvl: 2, name: "Vaugirard" },
+    { x: 435, y: 356, lvl: 2, name: "Denfert" },
+    { x: 572, y: 350, lvl: 2, name: "Gobelins" }
+  ];
+
+  parisWaterPoints.forEach(pt => {
+    const isSaved = !!savedLevels[pt.lvl];
+
+    if (isSaved) {
+      mCtx.beginPath();
+      mCtx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
+      mCtx.fillStyle = "rgba(0, 153, 255, 0.25)";
+      mCtx.fill();
+    }
+
+    mCtx.beginPath();
+    mCtx.arc(pt.x, pt.y, 5.8, 0, Math.PI * 2);
+    mCtx.fillStyle = isSaved ? "#0099ff" : "#6c7b8a";
+    mCtx.fill();
+    mCtx.lineWidth = 1.4;
+    mCtx.strokeStyle = isSaved ? "#ffffff" : "#3a4550";
+    mCtx.stroke();
+
+    mCtx.fillStyle = isSaved ? "#0077cc" : "#3b4754";
+    mCtx.font = isSaved ? "bold 11.5px Courier New" : "11px Courier New";
+    mCtx.fillText(pt.name, pt.x + 9, pt.y + 4);
+  });
+}
+
+function refreshWaterMapUI() {
+  const count = savedLevels.filter(Boolean).length;
+  rescueCounter.textContent = `POINTS D'EAU SAUVÉS : ${count}/3`;
+  drawParisPointsPlan();
+
+  mapContinueBtn.classList.add('hidden');
+  mapRetryBtn.classList.add('hidden');
+  startBtn.classList.add('hidden');
+
+  if (!hasStartedOnce) {
+    startBtn.classList.remove('hidden');
+    startBtn.textContent = "LANCER L'AVENTURE";
+  } else if (lastOutcome === "lost") {
+    mapRetryBtn.classList.remove('hidden');
+    mapRetryBtn.textContent = `REJOUER LE NIVEAU ${currentLevel + 1}`;
+  } else if (lastOutcome === "won") {
+    if (currentLevel < 2) {
+      mapContinueBtn.classList.remove('hidden');
+      mapContinueBtn.textContent = `CONTINUER (NIVEAU ${currentLevel + 2})`;
+    } else {
+      startBtn.classList.remove('hidden');
+      startBtn.textContent = "NOUVEAU CYCLE";
+    }
+  } else {
+    mapContinueBtn.classList.remove('hidden');
+    mapContinueBtn.textContent = "CONTINUER";
+  }
+}
+
+function startWaterTransition(levelIndex, onComplete) {
+  const targetLvl = levels[levelIndex];
+  transitionState = {
+    active: true,
+    progress: 0,
+    label: targetLvl.transitionTitle,
+    sublabel: targetLvl.transitionSub,
+    switched: false,
+    onMidpoint: () => loadLevel(levelIndex),
+    onComplete: onComplete
+  };
+  playWaveTransitionSound();
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 3.2,
+      vy: (Math.random() - 0.8) * 3.2,
+      life: 1.0,
+      color
+    });
+  }
+}
+
+function loadLevel(index) {
+  currentLevel = index;
+  lastOutcome = "none";
+  levelData = JSON.parse(JSON.stringify(levels[index]));
+
+  const randomNames = pickRandomValveNames(levelData.valves.length);
+  levelData.valves.forEach((v, i) => {
+    v.label = randomNames[i];
+  });
+
+  player.x = levelData.start.x;
+  player.y = levelData.start.y;
+  player.volume = 70;
+  player.facingRight = true;
+  redAlertTimer = 0;
+  waterTrail = [];
+  particles = [];
+  stopStreamSound();
+
+  controller = levelData.hasController
+    ? { ...levelData.controllerInit, spottedTimer: 0, walkCycle: 0 }
+    : null;
+
+  streetPlaque.textContent = levelData.plaque;
+  sectorBadge.textContent = levelData.badge;
+  setHydraLog(`[${levelData.plaque}]: ${levelData.actionInfo}`);
+  refreshWaterMapUI();
+}
+
+function setHydraLog(msg, isAlert = false) {
+  hydraMsg.textContent = msg;
+  hydraMsg.style.color = isAlert ? "var(--danger)" : "var(--cyan)";
+}
+
+window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+canvas.addEventListener('mousedown', (e) => {
+  if (!isPlaying || transitionState.active) return;
+  initAudio();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  const dist = Math.hypot(mx - player.x, my - player.y);
+  if (dist < 68 && player.volume > 15) {
+    isDrawing = true;
+    player.facingRight = mx >= player.x;
+    waterTrail = [{ x: player.x, y: player.y }, { x: mx, y: my }];
+    startStreamSound();
+    checkJetInteractions(mx, my);
+  }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!isDrawing || !isPlaying || transitionState.active) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  const lastPt = waterTrail[waterTrail.length - 1];
+  const stepDist = Math.hypot(mx - lastPt.x, my - lastPt.y);
+
+  if (stepDist > 6 && player.volume > 10) {
+    if (!pointHitsWalls(mx, my)) {
+      waterTrail.push({ x: mx, y: my });
+      player.volume -= 0.26;
+      modulateStreamSound(stepDist);
+      spawnParticles(mx, my, "#00e5ff", 1);
+      checkJetInteractions(mx, my);
+    } else {
+      isDrawing = false;
+      stopStreamSound();
+    }
+  } else if (player.volume <= 10) {
+    isDrawing = false;
+    stopStreamSound();
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  isDrawing = false;
+  stopStreamSound();
+});
+
+function pointHitsWalls(x, y) {
+  for (let w of levelData.walls) {
+    if (x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h) return true;
+  }
+  return false;
+}
+
+function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+  const closestX = Math.max(rx, Math.min(cx, rx + rw));
+  const closestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return (dx * dx + dy * dy) < (cr * cr);
+}
+
+function checkJetInteractions(x, y) {
+  levelData.valves.forEach(v => {
+    if (!v.active && Math.hypot(x - v.x, y - v.y) < v.r + 14) {
+      v.active = true;
+      playValveSound();
+      spawnParticles(v.x, v.y, "#00ffa3", 14);
+      setHydraLog(`[SAUVETAGE]: ${v.label} réactivée contre HYDRA !`);
+    }
+  });
+
+  if (controller && !controller.caught) {
+    if (Math.hypot(x - controller.x, y - controller.y) < 28) {
+      controller.caught = true;
+      playValveSound();
+      spawnParticles(controller.x, controller.y, "#00e5ff", 22);
+      setHydraLog("[FURTIVITÉ RÉUSSIE]: Contrôleur neutralisé par jet d'eau ! Passage sécurisé.");
+    }
+  }
+}
+
+function isPlayerInControllerVision() {
+  if (!controller || controller.caught) return false;
+  const dx = player.x - controller.x;
+  const dy = player.y - controller.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > 175) return false;
+  const dirX = controller.facingLeft ? -1 : 1;
+  const forwardDot = dx * dirX;
+  if (forwardDot < 15) return false;
+  return Math.abs(dy) < 58;
+}
+
+function update(dt) {
+  globalTime += dt;
+
+  if (transitionState.active) {
+    transitionState.progress += dt * 0.55;
+    if (transitionState.progress >= 0.5 && !transitionState.switched) {
+      transitionState.switched = true;
+      if (transitionState.onMidpoint) transitionState.onMidpoint();
+    }
+    if (transitionState.progress >= 1.0) {
+      transitionState.active = false;
+      if (transitionState.onComplete) transitionState.onComplete();
+    }
+    return;
+  }
+
+  if (redAlertTimer > 0) redAlertTimer = Math.max(0, redAlertTimer - dt);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.life -= 0.035;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  if (!isPlaying || !levelData) return;
+
+  let spottedNow = false;
+  if (controller && !controller.caught) {
+    controller.y += controller.vy;
+    controller.walkCycle = (controller.walkCycle || 0) + 0.22;
+    if (controller.y <= controller.minY || controller.y >= controller.maxY) {
+      controller.vy *= -1;
+    }
+    controller.facingLeft = (player.x < controller.x);
+
+    if (isPlayerInControllerVision()) {
+      spottedNow = true;
+      player.volume -= 0.34;
+      redAlertTimer = 2.5;
+      triggerHeatAlarm();
+      setHydraLog("[CONTRÔLEUR]: Cible repérée ! Passez hors de vue et capturez-le avec votre jet !", true);
+    }
+  }
+
+  const activeCount = levelData.valves.filter(v => v.active).length;
+  const controllerCleared = !controller || controller.caught;
+  const allObjectivesDone = (activeCount === levelData.valves.length) && controllerCleared;
+
+  if (allObjectivesDone && !levelData.exit.open) {
+    levelData.exit.open = true;
+    setHydraLog("[VOIE LIBRE]: Tous les objectifs sont remplis ! Rejoignez la SORTIE LIBRE.");
+  }
+
+  const hitboxRadius = 15;
+  let dx = 0, dy = 0;
+  if (keys['arrowup'] || keys['w'] || keys['z']) dy -= player.speed;
+  if (keys['arrowdown'] || keys['s']) dy += player.speed;
+  if (keys['arrowleft'] || keys['a'] || keys['q']) { dx -= player.speed; player.facingRight = false; }
+  if (keys['arrowright'] || keys['d']) { dx += player.speed; player.facingRight = true; }
+
+  const solidObstacles = levelData.exit.open ? levelData.walls : [...levelData.walls, ...levelData.grates];
+
+  if (dx !== 0 || dy !== 0) {
+    player.walkCycle += 0.28;
+    player.volume -= 0.022;
+
+    let nextX = Math.max(hitboxRadius, Math.min(canvas.width - hitboxRadius, player.x + dx));
+    let hitX = false;
+    for (let w of solidObstacles) {
+      if (circleRectCollide(nextX, player.y, hitboxRadius, w.x, w.y, w.w, w.h)) { hitX = true; break; }
+    }
+    if (!hitX) player.x = nextX;
+
+    let nextY = Math.max(hitboxRadius, Math.min(canvas.height - hitboxRadius, player.y + dy));
+    let hitY = false;
+    for (let w of solidObstacles) {
+      if (circleRectCollide(player.x, nextY, hitboxRadius, w.x, w.y, w.w, w.h)) { hitY = true; break; }
+    }
+    if (!hitY) player.y = nextY;
+  } else {
+    player.walkCycle = 0;
+  }
+
+  if (!isDrawing && waterTrail.length > 0) waterTrail.shift();
+
+  levelData.drops.forEach(d => {
+    if (!d.collected && Math.hypot(player.x - d.x, player.y - d.y) < hitboxRadius + d.r + 4) {
+      d.collected = true;
+      player.volume = Math.min(100, player.volume + 16);
+      playDropSound();
+      spawnParticles(d.x, d.y, "#00e5ff", 10);
+      setHydraLog("[RÉSERVE]: +16% d'eau collectée dans le réservoir du Sourcier.");
+    }
+  });
+
+  levelData.valves.forEach(v => {
+    if (!v.active && Math.hypot(player.x - v.x, player.y - v.y) < hitboxRadius + v.r) {
+      v.active = true;
+      playValveSound();
+      spawnParticles(v.x, v.y, "#00ffa3", 14);
+      setHydraLog(`[SAUVETAGE]: ${v.label} activée !`);
+    }
+  });
+
+  player.isOverheating = false;
+  levelData.heatZones.forEach(h => {
+    if (circleRectCollide(player.x, player.y, hitboxRadius, h.x, h.y, h.w, h.h)) {
+      player.volume -= 0.30;
+      player.isOverheating = true;
+      redAlertTimer = 2.5;
+      triggerHeatAlarm();
+      if (Math.random() < 0.3) spawnParticles(player.x, player.y - 10, "#ffffff", 1);
+    }
+  });
+
+  const volDisplay = Math.max(0, Math.round(player.volume));
+  volumeText.textContent = `${volDisplay} %`;
+  volumeBar.style.width = `${volDisplay}%`;
+  volumeBar.style.background = volDisplay < 25 ? "var(--danger)" : "var(--cyan)";
+
+  if (controller && !controller.caught) {
+    valvesText.textContent = `${activeCount}/${levelData.valves.length} + CONTRÔLEUR`;
+  } else {
+    valvesText.textContent = `${activeCount} / ${levelData.valves.length}`;
+  }
+  streamText.textContent = isDrawing ? "JET ACTIF" : "CLIC PROCHE";
+
+  if (spottedNow || redAlertTimer > 0) {
+    alertText.textContent = "ALERTE ROUGE !";
+    alertText.style.color = "var(--danger)";
+  } else if (levelData.exit.open) {
+    alertText.textContent = "VOIE LIBRE";
+    alertText.style.color = "var(--ok)";
+  } else {
+    alertText.textContent = "INFILTRATION";
+    alertText.style.color = "var(--cyan)";
+  }
+
+  if (player.volume <= 2) {
+    isPlaying = false;
+    lastOutcome = "lost";
+    stopStreamSound();
+    refreshWaterMapUI();
+    endTitle.textContent = "RÉSERVOIR À SEC";
+    endTitle.style.color = "var(--danger)";
+    endDesc.textContent = "HYDRA a capté l'humidité du secteur avant que l'eau ne soit sauvée. Reprenez la route souterraine.";
+    nextBtn.textContent = "RÉESSAYER";
+    nextBtn.onclick = () => {
+      endScreen.classList.add('hidden');
+      startWaterTransition(currentLevel, () => { isPlaying = true; });
+    };
+    endScreen.classList.remove('hidden');
+    return;
+  }
+
+  if (levelData.exit.open && Math.hypot(player.x - levelData.exit.x, player.y - levelData.exit.y) < hitboxRadius + levelData.exit.r) {
+    isPlaying = false;
+    lastOutcome = "won";
+    stopStreamSound();
+    savedLevels[currentLevel] = true;
+    refreshWaterMapUI();
+
+    if (currentLevel < 2) {
+      playValveSound();
+      endTitle.textContent = `SECTEUR ${currentLevel + 1} SAUVÉ — POINTS EN BLEU`;
+      endTitle.style.color = "var(--blue-saved)";
+      endDesc.textContent = currentLevel === 0
+        ? "Le secteur Place des Vosges est sauvé : ses points d'eau passent en bleu sur le plan. Direction Place de la République."
+        : "Le secteur Place de la République et son Contrôleur sont neutralisés : ses points d'eau passent en bleu. Direction Place du Châtelet.";
+      nextBtn.textContent = `NIVEAU ${currentLevel + 2}`;
+      nextBtn.onclick = () => {
+        endScreen.classList.add('hidden');
+        startWaterTransition(currentLevel + 1, () => { isPlaying = true; });
+      };
+      endScreen.classList.remove('hidden');
+    } else {
+      playVictoryFanfare();
+      gameContainer.classList.add('frameless');
+      hudWrapper.classList.add('hidden');
+      terminalLog.classList.add('hidden');
+      victoryScreen.classList.remove('hidden');
+    }
+  }
+}
+
+// ==========================================
+// RENDU TUYAUX & JEU
+// ==========================================
+function drawPipeSegment(x1, y1, x2, y2, thickness, color, borderColor) {
+  ctx.save();
+  ctx.lineCap = "butt";
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = thickness + 4;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = thickness;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.restore();
+}
+
+function drawFlange(x, y, horizontal, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  if (horizontal) {
+    ctx.fillRect(x - 3, y - 16, 6, 32);
+  } else {
+    ctx.fillRect(x - 16, y - 3, 32, 6);
+  }
+  ctx.restore();
+}
+
+function drawTunnelBackground(theme) {
+  ctx.fillStyle = theme === "seine_aval_tunnel" ? "#0d1218" : theme === "seine_quai" ? "#071522" : "#08111a";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const pipeFill = theme === "seine_quai" ? "#11283d" : "#12202e";
+  const pipeStroke = theme === "seine_quai" ? "#26557a" : "#22384d";
+
+  drawPipeSegment(0, 95, canvas.width, 95, 16, pipeFill, pipeStroke);
+  drawPipeSegment(0, 270, canvas.width, 270, 22, pipeFill, pipeStroke);
+  drawPipeSegment(0, 445, canvas.width, 445, 16, pipeFill, pipeStroke);
+
+  drawPipeSegment(155, 0, 155, canvas.height, 14, pipeFill, pipeStroke);
+  drawPipeSegment(450, 0, 450, canvas.height, 14, pipeFill, pipeStroke);
+  drawPipeSegment(630, 0, 630, canvas.height, 14, pipeFill, pipeStroke);
+  drawPipeSegment(815, 0, 815, canvas.height, 14, pipeFill, pipeStroke);
+
+  [120, 340, 580, 780].forEach(x => drawFlange(x, 270, true, "#2f4e6b"));
+  [155, 450, 630, 815].forEach(x => {
+    drawFlange(x, 95, false, "#2f4e6b");
+    drawFlange(x, 445, false, "#2f4e6b");
+  });
+
+  ctx.strokeStyle = "rgba(0, 229, 255, 0.16)";
+  ctx.lineWidth = 4;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.moveTo(0, 270);
+  ctx.lineTo(canvas.width, 270);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawController() {
+  if (!controller) return;
+  ctx.save();
+  ctx.translate(controller.x, controller.y);
+
+  if (!controller.caught) {
+    const dir = controller.facingLeft ? -1 : 1;
+    ctx.fillStyle = "rgba(255, 42, 85, 0.16)";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(dir * 175, -56);
+    ctx.lineTo(dir * 175, 56);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.scale(dir, 1);
+    const legSwing = Math.sin(controller.walkCycle || 0) * 3.5;
+
+    // Jambes façon Among Us (rouge foncé)
+    ctx.fillStyle = "#8a1124";
+    ctx.strokeStyle = "#19060a";
+    ctx.lineWidth = 2;
+    roundRect(ctx, -10, 10 + legSwing * 0.5, 9, 10, 3);
+    ctx.fill(); ctx.stroke();
+    roundRect(ctx, 2, 10 - legSwing * 0.5, 9, 10, 3);
+    ctx.fill(); ctx.stroke();
+
+    // Sac à dos rouge
+    ctx.fillStyle = "#b81830";
+    roundRect(ctx, -19, -9, 8, 20, 4);
+    ctx.fill(); ctx.stroke();
+
+    // Corps capsule rouge
+    ctx.fillStyle = "#e0243d";
+    roundRect(ctx, -12, -18, 24, 33, 11);
+    ctx.fill(); ctx.stroke();
+
+    // Visière claire style Among Us
+    ctx.fillStyle = "#8de8ff";
+    roundRect(ctx, 0, -12, 14, 9, 4.5);
+    ctx.fill(); ctx.stroke();
+
+    // Reflet visière
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    roundRect(ctx, 4, -10, 7, 2.5, 1.5);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = "#ff859b";
+    ctx.font = "bold 10px Courier New";
+    ctx.textAlign = "center";
+    ctx.fillText("CONTRÔLEUR", 0, -26);
+  } else {
+    ctx.strokeStyle = "#00e5ff";
+    ctx.fillStyle = "rgba(0, 229, 255, 0.18)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#00e5ff";
+    ctx.font = "10px Courier New";
+    ctx.textAlign = "center";
+    ctx.fillText("CAPTURÉ", 0, -27);
+  }
+
+  ctx.restore();
+}
+
+function draw() {
+  if (!victoryScreen.classList.contains('hidden')) {
+    drawHeroPortrait(globalTime);
+  }
+
+  pCtx.clearRect(0, 0, portraitCanvas.width, portraitCanvas.height);
+  drawSourcier(pCtx, 24, 25, 0.78, true, 0, player.volume, player.isOverheating || redAlertTimer > 0, globalTime);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (levelData) {
+    drawTunnelBackground(levelData.theme);
+
+    const lightGrad = ctx.createRadialGradient(player.x, player.y, 15, player.x, player.y, 260);
+    lightGrad.addColorStop(0, "rgba(0, 229, 255, 0.12)");
+    lightGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = lightGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    levelData.heatZones.forEach(h => {
+      ctx.fillStyle = "rgba(255, 42, 85, 0.15)";
+      ctx.fillRect(h.x, h.y, h.w, h.h);
+      ctx.strokeStyle = "rgba(255, 42, 85, 0.65)";
+      ctx.strokeRect(h.x, h.y, h.w, h.h);
+      ctx.fillStyle = "#ff4d6d";
+      ctx.font = "bold 9px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("SERVEUR HYDRA", h.x + h.w / 2, h.y + h.h / 2 + 3);
+    });
+
+    levelData.walls.forEach(w => {
+      ctx.fillStyle = "#1a2f44";
+      ctx.strokeStyle = "#39628a";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+    });
+
+    if (!levelData.exit.open) {
+      levelData.grates.forEach(g => {
+        ctx.fillStyle = "rgba(0, 229, 255, 0.1)";
+        ctx.fillRect(g.x, g.y, g.w, g.h);
+        ctx.strokeStyle = "#00e5ff";
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(g.x, g.y, g.w, g.h);
+        ctx.setLineDash([]);
+      });
+    }
+
+    levelData.valves.forEach(v => {
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, v.r, 0, Math.PI * 2);
+      ctx.fillStyle = v.active ? "rgba(0, 255, 163, 0.25)" : "rgba(255, 193, 7, 0.15)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = v.active ? "#00ffa3" : "#ffc107";
+      ctx.stroke();
+      ctx.fillStyle = v.active ? "#00ffa3" : "#ffc107";
+      ctx.font = "11px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText(v.label, v.x, v.y - v.r - 7);
+    });
+
+    const ex = levelData.exit;
+    ctx.beginPath();
+    ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
+    ctx.fillStyle = ex.open ? "rgba(0, 255, 163, 0.22)" : "rgba(255, 42, 85, 0.15)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = ex.open ? "#00ffa3" : "#ff2a55";
+    ctx.stroke();
+    ctx.fillStyle = ex.open ? "#00ffa3" : "#ff2a55";
+    ctx.font = "bold 9.5px Courier New";
+    ctx.textAlign = "center";
+    ctx.fillText(ex.open ? "SORTIE LIBRE" : "VERROUILLÉ", ex.x, ex.y + 3.5);
+
+    levelData.drops.forEach(d => {
+      if (d.collected) return;
+      const bob = Math.sin(globalTime * 4 + d.x) * 2.5;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y + bob, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#00e5ff";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(d.x - 3, d.y + bob - 3, d.r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+    });
+
+    if (waterTrail.length > 1) {
+      ctx.beginPath();
+      ctx.moveTo(waterTrail[0].x, waterTrail[0].y);
+      for (let i = 1; i < waterTrail.length; i++) ctx.lineTo(waterTrail[i].x, waterTrail[i].y);
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.85)";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    drawController();
+
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 68, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.15)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    drawSourcier(ctx, player.x, player.y, 1.0, player.facingRight, player.walkCycle, player.volume, player.isOverheating || redAlertTimer > 0, globalTime);
+
+    if (isPlaying && player.volume < 25) {
+      const urgency = (25 - player.volume) / 25;
+      const waveH = canvas.height * (0.35 + urgency * 0.55);
+      const topY = canvas.height - waveH;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height);
+      for (let wx = 0; wx <= canvas.width; wx += 20) {
+        ctx.lineTo(wx, topY + Math.sin(wx * 0.02 + globalTime * 6) * 14);
+      }
+      ctx.lineTo(canvas.width, canvas.height);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, topY, 0, canvas.height);
+      grad.addColorStop(0, "rgba(0, 180, 255, 0.24)");
+      grad.addColorStop(1, "rgba(0, 90, 180, 0.5)");
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 14px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("⚠ NIVEAU D'EAU BAS — COLLECTEZ DES GOUTTES !", canvas.width / 2, 34);
+      ctx.restore();
+    }
+
+    if (redAlertTimer > 0) {
+      const alpha = (0.18 + Math.abs(Math.sin(globalTime * 10)) * 0.22) * Math.min(1, redAlertTimer);
+      ctx.fillStyle = `rgba(255, 30, 65, ${alpha})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = `rgba(255, 42, 85, ${Math.min(1, redAlertTimer)})`;
+      ctx.lineWidth = 7;
+      ctx.strokeRect(3.5, 3.5, canvas.width - 7, canvas.height - 7);
+    }
+  }
+
+  if (transitionState.active) {
+    const p = transitionState.progress;
+    const fillFactor = p < 0.5 ? (p * 2) : ((1 - p) * 2);
+    const eased = Math.sin(fillFactor * (Math.PI / 2));
+    const waterH = canvas.height * eased * 1.15;
+    const waveTop = canvas.height - waterH;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, canvas.height);
+    for (let x = 0; x <= canvas.width; x += 16) {
+      ctx.lineTo(x, waveTop + Math.sin(x * 0.025 + globalTime * 8) * 18);
+    }
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.closePath();
+
+    const tGrad = ctx.createLinearGradient(0, waveTop, 0, canvas.height);
+    tGrad.addColorStop(0, "#00e5ff");
+    tGrad.addColorStop(0.45, "#0077b6");
+    tGrad.addColorStop(1, "#03045e");
+    ctx.fillStyle = tGrad;
+    ctx.fill();
+
+    if (eased > 0.45) {
+      ctx.globalAlpha = (eased - 0.45) / 0.55;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText(transitionState.label, canvas.width / 2, canvas.height / 2 - 8);
+      ctx.fillStyle = "#caf0f8";
+      ctx.font = "13px Courier New";
+      ctx.fillText(transitionState.sublabel, canvas.width / 2, canvas.height / 2 + 20);
+    }
+    ctx.restore();
+  }
+}
+
+let lastFrameTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+toRoleBtn.addEventListener('click', () => {
+  initAudio();
+  fictionScreen.classList.add('hidden');
+  roleScreen.classList.remove('hidden');
+});
+
+toMapBtn.addEventListener('click', () => {
+  refreshWaterMapUI();
+  roleScreen.classList.add('hidden');
+  mapScreen.classList.remove('hidden');
+});
+
+mapContinueBtn.addEventListener('click', () => {
+  initAudio();
+  mapScreen.classList.add('hidden');
+  gameContainer.classList.remove('frameless');
+  hudWrapper.classList.remove('hidden');
+  terminalLog.classList.remove('hidden');
+  const nextLvl = Math.min(2, currentLevel + 1);
+  startWaterTransition(nextLvl, () => { hasStartedOnce = true; isPlaying = true; });
+});
+
+mapRetryBtn.addEventListener('click', () => {
+  initAudio();
+  mapScreen.classList.add('hidden');
+  gameContainer.classList.remove('frameless');
+  hudWrapper.classList.remove('hidden');
+  terminalLog.classList.remove('hidden');
+  startWaterTransition(currentLevel, () => { hasStartedOnce = true; isPlaying = true; });
+});
+
+startBtn.addEventListener('click', () => {
+  initAudio();
+  mapScreen.classList.add('hidden');
+  gameContainer.classList.remove('frameless');
+  hudWrapper.classList.remove('hidden');
+  terminalLog.classList.remove('hidden');
+  savedLevels = [false, false, false];
+  startWaterTransition(0, () => {
+    hasStartedOnce = true;
+    isPlaying = true;
+  });
+});
+
+victoryReplayBtn.addEventListener('click', () => {
+  initAudio();
+  victoryScreen.classList.add('hidden');
+  savedLevels = [false, false, false];
+  lastOutcome = "none";
+  hasStartedOnce = true;
+  gameContainer.classList.remove('frameless');
+  hudWrapper.classList.remove('hidden');
+  terminalLog.classList.remove('hidden');
+  startWaterTransition(0, () => { isPlaying = true; });
+});
+
+openMapBtn.addEventListener('click', () => {
+  refreshWaterMapUI();
+  endScreen.classList.add('hidden');
+  gameContainer.classList.add('frameless');
+  hudWrapper.classList.add('hidden');
+  terminalLog.classList.add('hidden');
+  mapScreen.classList.remove('hidden');
+});
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
